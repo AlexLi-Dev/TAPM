@@ -14,7 +14,10 @@ type server struct {
 func NewHttpServer(addr string) *server {
 	mux := http.NewServeMux()
 	serve := &http.Server{Addr: addr, Handler: mux}
-	return &server{mux, serve}
+	httpserver := &server{mux, serve}
+	globalStart = append(globalStart, httpserver)
+	globalCloser = append(globalCloser, httpserver)
+	return httpserver
 }
 
 func (h *server) Handle(pattern string, handler http.Handler) {
@@ -34,7 +37,7 @@ func (h *server) Start() {
 	}()
 }
 
-func (h *server) ShutDown() {
+func (h *server) Close() {
 	err := h.Shutdown(context.Background())
 	if err != nil {
 		panic(err)

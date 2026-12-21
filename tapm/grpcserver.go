@@ -15,7 +15,10 @@ type grpcServer struct {
 
 func NewGrpcServer(addr string) *grpcServer {
 	gsvc := grpc.NewServer(grpc.UnaryInterceptor(UnaryServerInterceptor()))
-	return &grpcServer{gsvc, addr}
+	gserver := &grpcServer{gsvc, addr}
+	globalStart = append(globalStart, gserver)
+	globalCloser = append(globalCloser, gserver)
+	return gserver
 }
 
 func (s *grpcServer) Start() {
@@ -30,6 +33,9 @@ func (s *grpcServer) Start() {
 		}
 	}()
 
+}
+func (s *grpcServer) Close() {
+	s.Server.GracefulStop()
 }
 
 func UnaryServerInterceptor() grpc.UnaryServerInterceptor {

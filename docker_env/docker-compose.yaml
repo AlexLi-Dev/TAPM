@@ -1,7 +1,7 @@
 services:
   mysql:
     image: mysql:8.0
-    container_name: webook-mysql
+    container_name: TAPM-mysql
     restart: unless-stopped
     ports:
       - "13306:3306"
@@ -11,8 +11,6 @@ services:
       MYSQL_USER: webook
       MYSQL_PASSWORD: 123456
       TZ: Asia/Shanghai
-    volumes:
-      - ./mysql/data:/var/lib/mysql        # ← 改这里：绑定到项目目录
     command:
       - --character-set-server=utf8mb4
       - --collation-server=utf8mb4_unicode_ci

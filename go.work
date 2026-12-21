@@ -1,0 +1,10 @@
+go 1.27.5
+
+use .
+
+use (
+	./order
+	./sku
+	./user
+	tapm
+)

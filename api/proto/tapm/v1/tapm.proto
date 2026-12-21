@@ -1,0 +1,13 @@
+syntax = "proto3";
+package tapm.v1;
+option go_package = "github.com/AlexLi-Dev/TAPM/api/proto/gen/tapm/v1;tapmv1";
+
+
+
+message HelloMsg {
+  string msg = 1;
+}
+
+service HelloService{
+  rpc Receive(HelloMsg)returns(HelloMsg);
+}

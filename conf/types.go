@@ -8,7 +8,8 @@ type config struct {
 }
 
 type DBConfig struct {
-	DSN string
+	DSN  string
+	DSN1 string
 }
 
 type RedisConfig struct {

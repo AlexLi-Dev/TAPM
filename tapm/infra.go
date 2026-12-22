@@ -11,7 +11,7 @@ import (
 
 type infra struct {
 	Db  *sql.DB
-	rdb *redis.Client
+	Rdb *redis.Client
 }
 
 type InfraOption func(i *infra)
@@ -40,7 +40,7 @@ func InfraRedisOption(addr string) InfraOption {
 		if res != "PONG" {
 			panic("redis is not PONG")
 		}
-		i.rdb = rdb
+		i.Rdb = rdb
 	}
 }
 

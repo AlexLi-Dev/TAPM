@@ -1,0 +1,14 @@
+syntax = "proto3";
+package user.v1;
+option go_package = "github.com/AlexLi-Dev/TAPM/api/proto/gen/user/v1;userv1";
+
+
+
+message User {
+  string name = 1;
+  int64 id = 2;
+}
+
+service UserService{
+  rpc getUserInfo(User)returns(User);
+}

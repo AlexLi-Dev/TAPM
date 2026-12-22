@@ -11,7 +11,7 @@ type GrpcClient struct {
 	*grpc.ClientConn
 }
 
-func newGrpcClient(addr string) *GrpcClient {
+func NewGrpcClient(addr string) *GrpcClient {
 	conn, err := grpc.Dial(addr, grpc.WithUnaryInterceptor(UnaryInterceptor()), grpc.WithInsecure())
 	if err != nil {
 		panic(err)

@@ -5,6 +5,7 @@ import (
 	"context"
 	"net"
 
+	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 	"google.golang.org/grpc"
 )
 
@@ -14,7 +15,10 @@ type grpcServer struct {
 }
 
 func NewGrpcServer(addr string) *grpcServer {
-	gsvc := grpc.NewServer(grpc.UnaryInterceptor(UnaryServerInterceptor()))
+	gsvc := grpc.NewServer(
+		grpc.StatsHandler(otelgrpc.NewServerHandler()),
+		grpc.UnaryInterceptor(UnaryServerInterceptor()),
+	)
 	gserver := &grpcServer{gsvc, addr}
 	globalStart = append(globalStart, gserver)
 	globalCloser = append(globalCloser, gserver)
@@ -27,13 +31,12 @@ func (s *grpcServer) Start() {
 		panic(err)
 	}
 	go func() {
-		err := s.Serve(l)
-		if err != nil {
+		if err := s.Serve(l); err != nil {
 			panic(err)
 		}
 	}()
-
 }
+
 func (s *grpcServer) Close() {
 	s.Server.GracefulStop()
 }

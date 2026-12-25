@@ -3,6 +3,7 @@ package tapm
 
 import (
 	"database/sql"
+	"log"
 )
 
 type dButil struct{}
@@ -43,6 +44,10 @@ func (d *dButil) Query(rows *sql.Rows, err any) []map[string]interface{} {
 }
 
 func (d *dButil) QueryFirst(rows *sql.Rows, err any) map[string]interface{} {
+	if err != nil {
+		log.Printf("QueryFirst err: %v", err)
+		return nil
+	}
 	res := d.Query(rows, err)
 	if len(res) > 0 {
 		return res[0]

@@ -4,6 +4,8 @@ package tapm
 import (
 	"context"
 	"net/http"
+
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 )
 
 type server struct {
@@ -13,7 +15,13 @@ type server struct {
 
 func NewHttpServer(addr string) *server {
 	mux := http.NewServeMux()
-	serve := &http.Server{Addr: addr, Handler: mux}
+	// 用 otelhttp 包住整个 mux，自动为每个请求创建 Server Span
+	handler := otelhttp.NewHandler(mux, "http-server",
+		otelhttp.WithSpanNameFormatter(func(_ string, r *http.Request) string {
+			return r.Method + " " + r.URL.Path
+		}),
+	)
+	serve := &http.Server{Addr: addr, Handler: handler}
 	httpserver := &server{mux, serve}
 	globalStart = append(globalStart, httpserver)
 	globalCloser = append(globalCloser, httpserver)

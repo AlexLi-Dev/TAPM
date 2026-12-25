@@ -16,7 +16,6 @@ type infra struct {
 
 type InfraOption func(i *infra)
 
-// init mysql
 func InfraDbOption(addr string) InfraOption {
 	return func(i *infra) {
 		db, err := sql.Open("mysql", addr)
@@ -27,12 +26,9 @@ func InfraDbOption(addr string) InfraOption {
 	}
 }
 
-// init redis
 func InfraRedisOption(addr string) InfraOption {
 	return func(i *infra) {
-		rdb := redis.NewClient(&redis.Options{
-			Addr: addr,
-		})
+		rdb := redis.NewClient(&redis.Options{Addr: addr})
 		res, err := rdb.Ping(context.Background()).Result()
 		if err != nil {
 			panic(err)
@@ -47,6 +43,24 @@ func InfraRedisOption(addr string) InfraOption {
 func (i *infra) Init(opts ...InfraOption) {
 	for _, opt := range opts {
 		opt(i)
+	}
+}
+
+// Close 实现 closer 接口
+func (i *infra) Close() {
+	if i.Db != nil {
+		_ = i.Db.Close()
+	}
+	if i.Rdb != nil {
+		_ = i.Rdb.Close()
+	}
+}
+
+func InfraEnableApm(endpoint string) InfraOption {
+	return func(i *infra) {
+		//"http://localhost:9411/api/v2/spans"
+		Otel.Init(endpoint)
+
 	}
 }
 

@@ -12,6 +12,7 @@ import (
 	"github.com/AlexLi-Dev/order/grpcclient"
 	"github.com/AlexLi-Dev/tapm"
 	"github.com/spf13/cast"
+	"go.opentelemetry.io/otel/attribute"
 )
 
 type order struct{}
@@ -19,6 +20,14 @@ type order struct{}
 var Orders = &order{}
 
 func (o *order) Add(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+
+	// 直接在这里拿 Tracer 并 Start
+	ctx, span := tapm.Otel.Tracer().Start(ctx, "order.create")
+	span.SetAttributes(
+		attribute.String("author", "李路通"))
+	defer span.End()
+
 	// 获取参数
 	values := r.URL.Query()
 	var (
@@ -32,7 +41,7 @@ func (o *order) Add(w http.ResponseWriter, r *http.Request) {
 	}
 
 	//todo  检查用户信息
-	_, err := grpcclient.Userclient.GetUserInfo(context.Background(), &userpb.User{
+	_, err := grpcclient.Userclient.GetUserInfo(ctx, &userpb.User{
 		Name: "",
 		Id:   int64(uid),
 	})
@@ -44,7 +53,7 @@ func (o *order) Add(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// todo 对库存进行扣
-	skuMsg, err := grpcclient.Skuclient.DecreaseStock(context.Background(), &skupb.Sku{
+	skuMsg, err := grpcclient.Skuclient.DecreaseStock(ctx, &skupb.Sku{
 		Id:  cast.ToInt64(skuid),
 		Num: cast.ToInt32(num),
 	})
@@ -57,7 +66,7 @@ func (o *order) Add(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// 创建订单
-	_, err = tapm.Infra.Db.ExecContext(context.Background(),
+	_, err = tapm.Infra.Db.ExecContext(ctx,
 		"INSERT INTO t_order (order_id, sku_id, num, price, uid) VALUES (?, ?, ?, ?, ?)",
 		uuid.New().String(), skuid, num, skuMsg.GetPrice(), uid,
 	)

@@ -1,0 +1,51 @@
+# ========== 接收端：Collector 从哪里收数据 ==========
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        # 监听所有网卡的 4317 端口，接收 OTLP gRPC 协议的 trace/metric/log
+        endpoint: 0.0.0.0:4317
+      http:
+        # 监听所有网卡的 4318 端口，接收 OTLP HTTP 协议的 trace/metric/log
+        endpoint: 0.0.0.0:4318
+
+# ========== 导出端：Collector 把数据发到哪里 ==========
+exporters:
+  otlp_grpc:
+    # 目标 Collector 的地址。otelcol 是同一 Docker 网络中的服务名
+    # 如果当前 Collector 就是最终端，这个地址会指向自己导致循环，需要确认部署拓扑
+    endpoint: otelcol:4317
+    sending_queue:
+      # 启用发送队列，数据先入队再由后台协程发送，避免接收端抖动直接丢弃数据
+      batch:
+      # 队列的批量发送配置（此处为空，使用默认值：每批 8192 个 span，超时 200ms）
+
+# ========== 扩展：不属于数据管道的辅助能力 ==========
+extensions:
+  health_check:
+    # 健康检查端点，GET http://localhost:13133 返回 200 表示 Collector 正常
+    endpoint: 0.0.0.0:13133
+  pprof:
+    # Go pprof 性能分析端点，用于排查 Collector 自身的 CPU/内存问题
+    endpoint: 0.0.0.0:1777
+  zpages:
+    # 调试页面，可查看 Collector 内部的管道状态、队列长度等实时信息
+    endpoint: 0.0.0.0:55679
+
+# ========== 服务：把接收端、处理端、导出端组装成管道 ==========
+service:
+  # 启用上面定义的三个扩展
+  extensions: [health_check, pprof, zpages]
+  pipelines:
+    traces:
+      # trace 管道：从 otlp 接收，直接导出到 otlp_grpc，中间没有 processor
+      receivers: [otlp]
+      exporters: [otlp_grpc]
+    metrics:
+      # metrics 管道：同上
+      receivers: [otlp]
+      exporters: [otlp_grpc]
+    logs:
+      # logs 管道：同上
+      receivers: [otlp]
+      exporters: [otlp_grpc]

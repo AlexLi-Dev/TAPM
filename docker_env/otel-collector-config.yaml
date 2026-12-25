@@ -1,0 +1,75 @@
+## ========== 接收端：Collector 从哪里收数据 ==========
+receivers:
+  otlp:
+    protocols:
+      grpc:
+      http:
+
+processors:
+  batch:
+  tail_sampling:
+    decision_wait: 1s
+    num_traces: 1
+    expected_new_traces_per_sec: 10
+    decision_cache:
+      sampled_cache_size: 100_000
+      non_sampled_cache_size: 100_000
+    policies:
+      [
+        {
+          name: test-policy-1,
+          type: always_sample
+        },
+        {
+          name: test-policy-2,
+          type: latency,
+          latency: { threshold_ms: 5000, upper_threshold_ms: 10000 }
+        },]
+
+# ========== 导出端：Collector 把数据发到哪里 ==========
+exporters:
+  debug:
+  otlp/jaeger:
+    endpoint: http://jaeger:4317
+    tls:
+      insecure: true
+
+# ========== 扩展：不属于数据管道的辅助能力 ==========
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+  pprof:
+    endpoint: 0.0.0.0:1888
+  zpages:
+    endpoint: 0.0.0.0:55679
+
+service:
+  extensions: [health_check, pprof, zpages]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [debug,otlp/jaeger]
+
+#
+#receivers:
+#  otlp:
+#    protocols:
+#      grpc:
+#        endpoint: 0.0.0.0:4317
+#      http:
+#        endpoint: 0.0.0.0:4318
+#
+#processors:
+#  batch:
+#
+#exporters:
+#  debug:
+#    verbosity: detailed
+#
+#service:
+#  pipelines:
+#    traces:
+#      receivers: [otlp]
+#      processors: [batch]
+#      exporters: [debug]

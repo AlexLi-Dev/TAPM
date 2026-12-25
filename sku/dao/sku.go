@@ -4,6 +4,7 @@ package dao
 import (
 	"context"
 	"database/sql"
+	"log"
 
 	"github.com/AlexLi-Dev/tapm"
 )
@@ -13,8 +14,13 @@ var SkuDao = &skuDao{}
 type skuDao struct{}
 
 func (s *skuDao) Get(ctx context.Context, id int64) map[string]any {
-	info := tapm.DButil.QueryFirst(
-		tapm.Infra.Db.QueryContext(ctx, "select * from t_sku where id=?", id))
+	rows, err := tapm.Infra.Db.QueryContext(ctx, "select * from t_sku where id=?", id)
+	if err != nil {
+		log.Printf("skuDao.Get QueryContext err=%v", err)
+		return nil
+	}
+	info := tapm.DButil.QueryFirst(rows, nil)
+	log.Printf("skuDao.Get id=%d len=%d info=%+v", id, len(info), info)
 	if len(info) == 0 {
 		return nil
 	}

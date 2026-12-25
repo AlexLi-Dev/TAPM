@@ -1,0 +1,62 @@
+# 只统计 Git 跟踪的文件，跳过 .gitignore 里的内容（推荐日常使用）
+cloc --vcs=git .
+
+# 按语言汇总 + 每个文件明细
+cloc --by-file-by-lang .
+
+# 只看 Go 语言的代码量
+cloc --vcs=git --include-lang=Go .
+
+# 排除 XML 和 YAML（去掉 IDE 配置、docker-compose 的干扰）
+cloc --vcs=git --exclude-lang=XML,YAML .
+
+# 排除 .idea 目录
+cloc --vcs=git --exclude-dir=.idea .
+
+# 只统计 tapm 和 order 两个目录
+cloc --match-d='/(tapm|order)/' .
+
+# 对比上次提交到当前工作区的代码变化
+cloc --diff HEAD~1 HEAD
+
+# 对比两个分支的代码量差异
+cloc --diff main feature/otel
+
+# 对比时忽略空白字符变化
+cloc --diff --ignore-whitespace v1.0 v1.1
+
+# 输出 JSON，方便脚本解析
+cloc --json . > cloc.json
+
+# 输出 Markdown，适合贴到 README 或 PR 评论
+cloc --md . > cloc.md
+
+# 输出 CSV，方便导入表格
+cloc --csv . > cloc.csv
+
+# 生成 SQL 报告，可导入 SQLite 分析
+cloc --sql report.sql --sql-project=tapm .
+
+# 统计压缩包里的代码
+cloc master.zip
+
+# 查看所有支持的语言
+cloc --show-lang
+
+# 查看所有支持的扩展名
+cloc --show-ext
+
+# 强制把某扩展名按指定语言统计
+cloc --force-lang=Go,myext .
+
+# 递归统计每个子目录的代码量
+for d in ./*/; do (cd "$d" && echo "$d" && cloc --vcs git); done
+
+# 排除大文件（默认 100MB）
+cloc --max-file-size=10 .
+
+# 静默模式，只输出最终报告
+cloc --quiet .
+
+# 跳过文件去重检查，速度更快（可能重复计数）
+cloc --skip-uniqueness .

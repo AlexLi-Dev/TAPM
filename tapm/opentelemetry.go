@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc"
 	"go.opentelemetry.io/otel/exporters/stdout/stdoutmetric"
 	"go.opentelemetry.io/otel/exporters/zipkin"
 	"go.opentelemetry.io/otel/propagation"
@@ -92,17 +93,24 @@ func (o *otelClient) Close() {
 
 // appName 从可执行文件名取服务名
 func appName() string {
-	// 1. 优先环境变量
 	if name := os.Getenv("OTEL_SERVICE_NAME"); name != "" {
 		return name
 	}
-	// 2. 程序参数：第一个非 flag 参数作为服务名
-	for _, arg := range os.Args[1:] {
-		if arg != "" && !strings.HasPrefix(arg, "-") {
+	// 跳过所有 -test. 开头的 flag 及其值
+	for i := 1; i < len(os.Args); i++ {
+		arg := os.Args[i]
+		if strings.HasPrefix(arg, "-test.") {
+			// 如果这个 flag 后面跟了值（没有 =），跳过值
+			if !strings.Contains(arg, "=") && i+1 < len(os.Args) && !strings.HasPrefix(os.Args[i+1], "-") {
+				i++
+			}
+			continue
+		}
+		if !strings.HasPrefix(arg, "-") {
 			return arg
 		}
 	}
-	// 3. 从可执行文件名取，过滤 GoLand 临时构建
+	// 兜底：可执行文件名
 	if len(os.Args) > 0 && os.Args[0] != "" {
 		base := filepath.Base(os.Args[0])
 		if base != "" && base != "." && base != "/" &&
@@ -142,10 +150,23 @@ func newPropagator() propagation.TextMapPropagator {
 }
 
 func newTraceProvider(res *resource.Resource, endpoint string) (*trace.TracerProvider, error) {
-	traceExporter, err := zipkin.New(endpoint)
+	var traceExporter trace.SpanExporter
+	var err error
+
+	if strings.HasPrefix(endpoint, "http://") || strings.HasPrefix(endpoint, "https://") {
+		// Zipkin HTTP endpoint
+		traceExporter, err = zipkin.New(endpoint)
+	} else {
+		// OTLP gRPC endpoint (host:port)
+		traceExporter, err = otlptracegrpc.New(context.Background(),
+			otlptracegrpc.WithEndpoint(endpoint),
+			otlptracegrpc.WithInsecure(),
+		)
+	}
 	if err != nil {
 		return nil, err
 	}
+
 	return trace.NewTracerProvider(
 		trace.WithBatcher(traceExporter, trace.WithBatchTimeout(time.Second)),
 		trace.WithResource(res),

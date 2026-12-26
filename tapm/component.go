@@ -46,3 +46,9 @@ func (e *endpoint) Shutdown() {
 	}
 	e.stop <- 1
 }
+
+func (e *endpoint) Close() {
+	for _, ep := range globalCloser {
+		ep.Close()
+	}
+}

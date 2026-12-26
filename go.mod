@@ -8,7 +8,6 @@ require (
 )
 
 require (
-	github.com/spf13/cast v1.11.0 // indirect
 	golang.org/x/net v0.60.0 // indirect
 	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/text v0.45.0 // indirect

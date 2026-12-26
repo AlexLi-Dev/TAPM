@@ -1,40 +1,135 @@
-## ========== 接收端：Collector 从哪里收数据 ==========
+### ========== 接收端：Collector 从哪里收数据 ==========
+#receivers:
+#  otlp:
+#    protocols:
+#      grpc:
+#      http:
+#
+#processors:
+#  batch:
+#  filter/ottl:
+#    error_mode: ignore
+#    trace_conditions:
+#      - span.attributes["drop"] == "true"
+#      - resource.attributes["host.name"] == "localhost"
+#      - span.name == "app_3"
+#  tail_sampling:
+#    decision_wait: 5s
+#    num_traces: 50000
+#    expected_new_traces_per_sec: 1
+##    decision_cache:
+##      sampled_cache_size: 100_000
+##      non_sampled_cache_size: 100_000
+#    policies:
+#      [
+##        {
+##          name: test-policy-1,
+##          type: always_sample
+##        },
+##        {
+##          name: test-policy-2,
+##          type: latency,
+##          latency: { threshold_ms: 5000, upper_threshold_ms: 10000 }
+##        },
+#        {
+#          name: tapm_error,
+#          type: boolean_arrtribute,
+#          latency: { key:error, value: true }
+#        },
+#        {
+#          name: tapm_slowsql,
+#          type: boolean_arrtribute,
+#          latency: { key:tapm_sql_slow, value: true }
+#        },
+#
+#      ]
+#
+## ========== 导出端：Collector 把数据发到哪里 ==========
+#exporters:
+#  debug:
+#  otlp/jaeger:
+#    endpoint: http://jaeger:4317
+#    tls:
+#      insecure: true
+#
+## ========== 扩展：不属于数据管道的辅助能力 ==========
+#extensions:
+#  health_check:
+#    endpoint: 0.0.0.0:13133
+#  pprof:
+#    endpoint: 0.0.0.0:1888
+#  zpages:
+#    endpoint: 0.0.0.0:55679
+#
+#service:
+#  extensions: [health_check, pprof, zpages]
+#  pipelines:
+#    traces:
+#      receivers: [otlp]
+#      processors: [batch]
+#      exporters: [debug,otlp/jaeger]
+#
+##
+##receivers:
+##  otlp:
+##    protocols:
+##      grpc:
+##        endpoint: 0.0.0.0:4317
+##      http:
+##        endpoint: 0.0.0.0:4318
+##
+##processors:
+##  batch:
+##
+##exporters:
+##  debug:
+##    verbosity: detailed
+##
+##service:
+##  pipelines:
+##    traces:
+##      receivers: [otlp]
+##      processors: [batch]
+##      exporters: [debug]
+#
+##https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/processor/filterprocessor 配置过滤器的网址
+
+
 receivers:
   otlp:
     protocols:
       grpc:
+        endpoint: 0.0.0.0:4317
       http:
+        endpoint: 0.0.0.0:4318
 
 processors:
-  batch:
+  filter/ottl:
+    error_mode: ignore
+    traces:
+      span:
+        - 'attributes["drop"] == true'
   tail_sampling:
-    decision_wait: 1s
-    num_traces: 1
-    expected_new_traces_per_sec: 10
-    decision_cache:
-      sampled_cache_size: 100_000
-      non_sampled_cache_size: 100_000
+    decision_wait: 5s
+    num_traces: 50000
+    expected_new_traces_per_sec: 100
     policies:
-      [
-        {
-          name: test-policy-1,
-          type: always_sample
-        },
-        {
-          name: test-policy-2,
-          type: latency,
-          latency: { threshold_ms: 5000, upper_threshold_ms: 10000 }
-        },]
+      - name: tapm_error
+        type: boolean_attribute
+        boolean_attribute: { key: error, value: true }
+      - name: tapm_slowsql
+        type: boolean_attribute
+        boolean_attribute: { key: tapm_sql_slow, value: true }
+  batch:
 
-# ========== 导出端：Collector 把数据发到哪里 ==========
 exporters:
   debug:
+    verbosity: detailed
   otlp/jaeger:
-    endpoint: http://jaeger:4317
+    endpoint: jaeger1:4317
     tls:
       insecure: true
 
-# ========== 扩展：不属于数据管道的辅助能力 ==========
 extensions:
   health_check:
     endpoint: 0.0.0.0:13133
@@ -48,28 +143,5 @@ service:
   pipelines:
     traces:
       receivers: [otlp]
-      processors: [batch]
-      exporters: [debug,otlp/jaeger]
-
-#
-#receivers:
-#  otlp:
-#    protocols:
-#      grpc:
-#        endpoint: 0.0.0.0:4317
-#      http:
-#        endpoint: 0.0.0.0:4318
-#
-#processors:
-#  batch:
-#
-#exporters:
-#  debug:
-#    verbosity: detailed
-#
-#service:
-#  pipelines:
-#    traces:
-#      receivers: [otlp]
-#      processors: [batch]
-#      exporters: [debug]
+      processors: [filter/ottl, tail_sampling, batch]
+      exporters: [debug, otlp/jaeger]

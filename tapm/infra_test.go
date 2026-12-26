@@ -39,7 +39,7 @@ func TestGrpc(t *testing.T) {
 		tapmv1.RegisterHelloServiceServer(s, &hellosvc{})
 		s.Start()
 	}()
-	cl := newGrpcClient("127.0.0.1:8080")
+	cl := NewGrpcClient("127.0.0.1:8080")
 	gclient := tapmv1.NewHelloServiceClient(cl)
 	resp, err := gclient.Receive(context.Background(), &tapmv1.HelloMsg{
 		Msg: "Hello World service,i'm client",

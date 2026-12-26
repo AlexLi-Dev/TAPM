@@ -10,6 +10,7 @@ import (
 
 	"github.com/go-sql-driver/mysql"
 	"github.com/stretchr/testify/require"
+	"go.opentelemetry.io/otel"
 )
 import "github.com/AlexLi-Dev/tapm/tapm_mysql"
 
@@ -102,4 +103,42 @@ func TestTraceDriver(t *testing.T) {
 	}
 	Endpoint.Close() // 关闭服务主要是为了otlp中缓存数据要flush出去
 
+}
+
+func TestTraceDriverTX(t *testing.T) {
+	t.Setenv("OTEL_SERVICE_NAME", "test-service")
+	Infra.Init(InfraDbOption("webook:123456@tcp(127.0.0.1:13306)/webook"),
+		InfraEnableApm("127.0.0.1:54317"))
+	//Infra.Db.Query("select *,sleep(1) from t_sku where id = ? limit ? ", 1, 1)
+	ctx, span := otel.Tracer("sku_service").Start(context.Background(), "tx-test")
+	defer span.End()
+
+	tx, err := Infra.Db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelDefault})
+	require.NoError(t, err)
+	_, _ = Infra.Db.Query("select *, sleep(1) from t_sku where id = ? limit ?", 1, 1)
+
+	time.Sleep(10 * time.Second)
+	require.NoError(t, tx.Rollback())
+
+	Endpoint.Close() // 关闭服务主要是为了otlp中缓存数据要flush出去
+}
+
+func TestTraceDriverTX1(t *testing.T) {
+	t.Setenv("OTEL_SERVICE_NAME", "test-service")
+
+	Infra.Init(
+		InfraDbOption("webook:123456@tcp(127.0.0.1:13306)/webook"),
+		InfraEnableApm("127.0.0.1:54317"),
+	)
+	defer Endpoint.Close()
+
+	ctx, span := otel.Tracer("sku_service").Start(context.Background(), "tx-test")
+
+	tx, err := Infra.Db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelDefault})
+	require.NoError(t, err)
+
+	time.Sleep(5 * time.Second)
+	require.NoError(t, tx.Rollback())
+
+	span.End() // 先结束 Span
 }

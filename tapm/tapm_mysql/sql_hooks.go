@@ -17,7 +17,7 @@ import (
 )
 
 const (
-	mysqlTracerName = "github.com/test-tapm/tapm-mysql"
+	mysqlTracerName = "github.com/TAPM/tapm/tapm_mysql"
 	ctxKeyBeginTime = "begin"
 )
 

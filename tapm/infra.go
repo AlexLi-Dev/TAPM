@@ -6,6 +6,7 @@ import (
 	"database/sql"
 
 	"github.com/AlexLi-Dev/tapm/tapm_mysql"
+	"github.com/AlexLi-Dev/tapm/tapm_redis"
 	"github.com/go-sql-driver/mysql"
 	_ "github.com/go-sql-driver/mysql"
 	"github.com/redis/go-redis/v9"
@@ -20,7 +21,7 @@ type InfraOption func(i *infra)
 
 func InfraDbOption(addr string) InfraOption {
 	return func(i *infra) {
-		sql.Register("tapm_mysql", tapm_mysql.Wrap(mysql.MySQLDriver{}))
+		sql.Register("tapm_mysql", tapm_mysql.Wrap(&mysql.MySQLDriver{}))
 		//db, err := sql.Open("mysql", addr)
 		db, err := sql.Open("tapm_mysql", addr)
 		if err != nil {
@@ -32,7 +33,7 @@ func InfraDbOption(addr string) InfraOption {
 
 func InfraRedisOption(addr string) InfraOption {
 	return func(i *infra) {
-		rdb := redis.NewClient(&redis.Options{Addr: addr})
+		rdb := redis.NewClient(&redis.Options{Addr: addr, DB: 0})
 		res, err := rdb.Ping(context.Background()).Result()
 		if err != nil {
 			panic(err)
@@ -40,6 +41,7 @@ func InfraRedisOption(addr string) InfraOption {
 		if res != "PONG" {
 			panic("redis is not PONG")
 		}
+		rdb.AddHook(&tapm_redis.RedisHook{})
 		i.Rdb = rdb
 	}
 }

@@ -120,6 +120,12 @@ processors:
       - name: tapm_slowsql
         type: boolean_attribute
         boolean_attribute: { key: tapm_sql_slow, value: true }
+      - name: tapm_longTx
+        type: boolean_attribute
+        boolean_attribute: { key: LongTX, value: true }
+      - name: tapm_redis
+      - type: boolean_attribute
+      - boolean_attribute: { key: redis, value: true }
   batch:
 
 exporters:

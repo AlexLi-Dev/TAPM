@@ -39,6 +39,19 @@ type Stmt struct {
 	query string
 }
 
+// Compile-time interface assertions.
+// 编译期接口断言。
+var (
+	_ driver.Driver             = (*Driver)(nil)
+	_ driver.Conn               = (*Conn)(nil)
+	_ driver.ConnBeginTx        = (*Conn)(nil)
+	_ driver.ConnPrepareContext = (*Conn)(nil)
+	_ driver.ExecerContext      = (*Conn)(nil)
+	_ driver.QueryerContext     = (*Conn)(nil)
+	_ driver.StmtExecContext    = (*Stmt)(nil)
+	_ driver.StmtQueryContext   = (*Stmt)(nil)
+)
+
 // handleErr centralizes ErrSkip handling.
 // ErrSkip is passed through without triggering OnError; other errors trigger OnError.
 // handleErr 统一处理 ErrSkip。
@@ -55,8 +68,7 @@ func handleErr(ctx context.Context, hooks Hooks, query string, err error, args .
 	}
 	return err
 }
-
-func (s Stmt) QueryContext(ctx context.Context, args []driver.NamedValue) (driver.Rows, error) {
+func (s *Stmt) QueryContext(ctx context.Context, args []driver.NamedValue) (driver.Rows, error) {
 	stmt, ok := s.Stmt.(driver.StmtQueryContext)
 	if !ok {
 		return nil, errors.New("driver does not implement StmtQueryContext")
@@ -87,7 +99,7 @@ func (s Stmt) QueryContext(ctx context.Context, args []driver.NamedValue) (drive
 	return rows, nil
 }
 
-func (s Stmt) ExecContext(ctx context.Context, args []driver.NamedValue) (driver.Result, error) {
+func (s *Stmt) ExecContext(ctx context.Context, args []driver.NamedValue) (driver.Result, error) {
 	stmt, ok := s.Stmt.(driver.StmtExecContext)
 	if !ok {
 		return nil, errors.New("driver does not implement StmtExecContext")
@@ -113,7 +125,7 @@ func (s Stmt) ExecContext(ctx context.Context, args []driver.NamedValue) (driver
 	return res, nil
 }
 
-func (c Conn) PrepareContext(ctx context.Context, query string) (driver.Stmt, error) {
+func (c *Conn) PrepareContext(ctx context.Context, query string) (driver.Stmt, error) {
 	var stmt driver.Stmt
 	var err error
 
@@ -130,14 +142,14 @@ func (c Conn) PrepareContext(ctx context.Context, query string) (driver.Stmt, er
 		return nil, err
 	}
 
-	return Stmt{
+	return &Stmt{
 		Stmt:  stmt,
 		hooks: c.hooks,
 		query: query,
 	}, nil
 }
 
-func (c Conn) ExecContext(ctx context.Context, query string, args []driver.NamedValue) (driver.Result, error) {
+func (c *Conn) ExecContext(ctx context.Context, query string, args []driver.NamedValue) (driver.Result, error) {
 	execer, ok := c.Conn.(driver.ExecerContext)
 	if !ok {
 		return nil, errors.New("driver does not implement ExecerContext")
@@ -163,7 +175,7 @@ func (c Conn) ExecContext(ctx context.Context, query string, args []driver.Named
 	return res, nil
 }
 
-func (c Conn) QueryContext(ctx context.Context, query string, args []driver.NamedValue) (driver.Rows, error) {
+func (c *Conn) QueryContext(ctx context.Context, query string, args []driver.NamedValue) (driver.Rows, error) {
 	queryer, ok := c.Conn.(driver.QueryerContext)
 	if !ok {
 		return nil, errors.New("driver does not implement QueryerContext")
@@ -196,9 +208,8 @@ func (drv *Driver) Open(name string) (driver.Conn, error) {
 		return nil, err
 	}
 
-	wrappedConn := Conn{
+	return &Conn{
 		Conn:  conn,
 		hooks: drv.Hooks,
-	}
-	return wrappedConn, nil
+	}, nil
 }

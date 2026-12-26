@@ -12,7 +12,6 @@ import (
 	"github.com/AlexLi-Dev/order/grpcclient"
 	"github.com/AlexLi-Dev/tapm"
 	"github.com/spf13/cast"
-	"go.opentelemetry.io/otel/attribute"
 )
 
 type order struct{}
@@ -20,13 +19,12 @@ type order struct{}
 var Orders = &order{}
 
 func (o *order) Add(w http.ResponseWriter, r *http.Request) {
-	ctx := r.Context()
-
 	// 直接在这里拿 Tracer 并 Start
-	ctx, span := tapm.Otel.Tracer().Start(ctx, "order.create")
-	span.SetAttributes(
-		attribute.String("author", "李路通"))
+	ctx, span := tapm.Otel.Tracer().Start(r.Context(), "orderStart")
+	span.AddEvent("开始建单")
 	defer span.End()
+	//w.WriteHeader(http.StatusInternalServerError)
+	//return
 
 	// 获取参数
 	values := r.URL.Query()

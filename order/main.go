@@ -25,7 +25,8 @@ func main() {
 	grpcclient.Userclient = userpb.NewUserServiceClient(connuser)
 
 	// todo grpcclient init
-	httpserver := tapm.NewHttpServer(":8081")
+	//httpserver := tapm.NewHttpServer(":8081")
+	httpserver := tapm.NewHttpServerdef(":8081")
 	httpserver.HandleFunc("/healthy", func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte("order service"))
 	})

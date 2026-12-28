@@ -40,9 +40,9 @@ INSERT INTO t_user (id, name) VALUES
 
 -- SKU 表：3 个商品，价格单位：分
 INSERT INTO t_sku (id, name, price, num) VALUES
-                                             (1, 'A', 100, 100),
-                                             (2, 'B', 200, 200),
-                                             (3, 'C', 300, 300);
+                                             (1, 'A', 100, 20000),
+                                             (2, 'B', 200, 200000),
+                                             (3, 'C', 300, 3000000);
 
 -- 订单表：3 条订单，uid 引用 t_user.id，sku_id 引用 t_sku.id
 INSERT INTO t_order (order_id, sku_id, num, price, uid) VALUES

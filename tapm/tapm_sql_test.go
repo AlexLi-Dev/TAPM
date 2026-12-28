@@ -12,12 +12,11 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.opentelemetry.io/otel"
 )
-import "github.com/AlexLi-Dev/tapm/tapm_mysql"
 
 func TestTapmSql(t *testing.T) {
-	testDriver := &tapm_mysql.Driver{
+	testDriver := &Driver{
 		Driver: mysql.MySQLDriver{},
-		Hooks: tapm_mysql.Hooks{
+		Hooks: Hooks{
 			Before: func(ctx context.Context, query string, args ...any) (context.Context, error) {
 				fmt.Println("before query: ", query, args)
 				return ctx, nil

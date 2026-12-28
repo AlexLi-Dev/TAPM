@@ -1,5 +1,5 @@
 // Author: Lutong.li
-package tapm_mysql
+package tapm
 
 import (
 	"context"
@@ -10,6 +10,8 @@ import (
 
 	driver2 "database/sql/driver"
 
+	"github.com/go-sql-driver/mysql"
+	"github.com/xwb1989/sqlparser"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
@@ -29,7 +31,11 @@ func truncate(query string) string {
 }
 
 // todo 采用builder模式进行改造
-func Wrap(driver driver.Driver) driver.Driver {
+func Wrap(driver driver.Driver, connecctUrl string) driver.Driver {
+	dnsConf, err := mysql.ParseDSN(connecctUrl)
+	if err != nil {
+		panic(err)
+	}
 	tracer := otel.Tracer(mysqlTracerName)
 	return &Driver{
 		Driver: driver,
@@ -48,7 +54,6 @@ func Wrap(driver driver.Driver) driver.Driver {
 			//},
 			Before: func(ctx context.Context, query string, args ...any) (context.Context, error) {
 				ctx = context.WithValue(ctx, ctxKeyBeginTime, time.Now())
-
 				ctx, span := tracer.Start(ctx, "sqltrace")
 				span.SetAttributes(
 					attribute.String("sql", truncate(query)),
@@ -58,7 +63,12 @@ func Wrap(driver driver.Driver) driver.Driver {
 				return ctx, nil
 			},
 			After: func(ctx context.Context, query string, args ...any) (context.Context, error) {
+
 				span := trace.SpanFromContext(ctx)
+				table, op, err, mutiltable := SqlParse.parseTable(query)
+				if !mutiltable && err == nil {
+					LibraryCounter.WithLabelValues(TypeMysql, sqlparser.StmtType(op), table, dnsConf.DBName+"."+dnsConf.Addr).Inc()
+				}
 				defer span.End()
 
 				begin, ok := ctx.Value(ctxKeyBeginTime).(time.Time)

@@ -5,7 +5,6 @@ import (
 	"context"
 	"database/sql"
 
-	"github.com/AlexLi-Dev/tapm/tapm_mysql"
 	"github.com/AlexLi-Dev/tapm/tapm_redis"
 	"github.com/go-sql-driver/mysql"
 	_ "github.com/go-sql-driver/mysql"
@@ -21,7 +20,7 @@ type InfraOption func(i *infra)
 
 func InfraDbOption(addr string) InfraOption {
 	return func(i *infra) {
-		sql.Register("tapm_mysql", tapm_mysql.Wrap(&mysql.MySQLDriver{}))
+		sql.Register("tapm_mysql", Wrap(&mysql.MySQLDriver{}, addr))
 		//db, err := sql.Open("mysql", addr)
 		db, err := sql.Open("tapm_mysql", addr)
 		if err != nil {

@@ -8,8 +8,9 @@ import (
 )
 
 const (
-	TypeHttp = "http"
-	TypeGrpc = "grpc"
+	TypeHttp  = "http"
+	TypeGrpc  = "grpc"
+	TypeMysql = "mysql"
 )
 
 type customMetricsRegistry struct {
@@ -80,6 +81,15 @@ var (
 )
 
 var (
+	LibraryCounter = prometheus.NewCounterVec(prometheus.CounterOpts{
+		Namespace: "tapm",
+		Subsystem: "tapm_mysql_lib",
+		Name:      "lib_handle_total",
+		Help:      "Number of lib handle requests",
+	}, []string{"type", "method", "table_name", "server"})
+)
+
+var (
 	MetricsRegistry = newCustomMetricsRegistry(map[string]string{
 		"host": HostName(),
 		"app":  AppName(),
@@ -88,5 +98,5 @@ var (
 
 func init() {
 	MetricsRegistry.MustRegister(ServerHandleCounter, ServerhandleSecondsHistogram,
-		ClienthandleSecondsHistogram, ClientHandleCounter)
+		ClienthandleSecondsHistogram, ClientHandleCounter, LibraryCounter)
 }

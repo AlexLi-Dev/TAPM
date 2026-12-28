@@ -15,6 +15,6 @@ func main() {
 	// todo grpcclient init
 	grpcserver := tapm.NewGrpcServerdef("127.0.0.1:8082")
 	sku.RegisterSkuServiceServer(grpcserver, grpc.NewSkuServer())
-
+	tapm.NewHttpServerdef("127.0.0.1:9082")
 	tapm.Endpoint.Start()
 }

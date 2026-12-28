@@ -16,6 +16,6 @@ func main() {
 	// todo grpcclient init
 	grpcserver := tapm.NewGrpcServerdef("127.0.0.1:8083")
 	userpb.RegisterUserServiceServer(grpcserver, grpc.NewUserService())
-
+	tapm.NewHttpServerdef("127.0.0.1:9083")
 	tapm.Endpoint.Start()
 }

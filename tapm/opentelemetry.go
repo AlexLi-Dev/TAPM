@@ -40,7 +40,7 @@ var Otel = &otelClient{}
 // Init 初始化 OTel SDK，服务名/版本/主机名自动获取
 // endpoint 为 Zipkin 端点，必须是完整 URL
 func (o *otelClient) Init(endpoint string) {
-	serviceName := appName()
+	serviceName := AppName()
 	serviceVersion := buildVersion()
 	hostname, _ := os.Hostname()
 
@@ -92,7 +92,7 @@ func (o *otelClient) Close() {
 }
 
 // appName 从可执行文件名取服务名
-func appName() string {
+func AppName() string {
 	if name := os.Getenv("OTEL_SERVICE_NAME"); name != "" {
 		return name
 	}
@@ -121,6 +121,11 @@ func appName() string {
 		}
 	}
 	return "unknown-service"
+}
+
+func HostName() string {
+	hostname, _ := os.Hostname()
+	return hostname
 }
 
 // buildVersion 从 Go 模块构建信息读版本

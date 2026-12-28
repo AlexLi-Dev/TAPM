@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
@@ -74,6 +75,9 @@ func NewHttpServerdef(addr string) *serverdef {
 	serve := &http.Server{Addr: addr, Handler: mux}
 	httpTracer := otel.Tracer(HttpTracerName)
 	httpserver := &serverdef{mux: mux, Server: serve}
+	httpserver.Handle("/metrics", promhttp.HandlerFor(MetricsRegistry, promhttp.HandlerOpts{
+		Registry: MetricsRegistry,
+	}))
 	httpserver.tracer = httpTracer
 	globalStart = append(globalStart, httpserver)
 	globalCloser = append(globalCloser, httpserver)
@@ -129,25 +133,21 @@ func (t *tracerHandler) ServeHTTP(writer http.ResponseWriter, request *http.Requ
 	}
 	ctx := request.Context()
 	ctx = otel.GetTextMapPropagator().Extract(ctx, propagation.HeaderCarrier(request.Header))
-	ctx, span := t.htracer.Start(ctx, request.URL.Path)
+	ctx, span := t.htracer.Start(ctx, request.Method+" "+request.URL.Path)
 	defer span.End()
 	request = request.Clone(ctx)
 	start := time.Now()
-	responseWriter := &respWriteWrapper{ResponseWriter: writer}
-	t.handler.ServeHTTP(responseWriter, request)
-	if responseWriter.status == 0 {
-		responseWriter.status = http.StatusOK
+	ServerHandleCounter.WithLabelValues(TypeHttp, request.Method+"."+request.URL.Path).Inc()
+	respwrapper := &respWriteWrapper{ResponseWriter: writer}
+	t.handler.ServeHTTP(respwrapper, request)
+	if respwrapper.status == 0 {
+		respwrapper.status = http.StatusOK
 	}
 	cost := time.Since(start)
+	ServerhandleSecondsHistogram.WithLabelValues(TypeHttp, request.Method+"."+request.URL.Path, strconv.Itoa(respwrapper.status)).Observe(float64(cost / time.Second))
 	span.SetAttributes(
-		attribute.KeyValue{
-			Key:   "http.status_code",
-			Value: attribute.StringValue(strconv.Itoa(responseWriter.status)),
-		},
-		attribute.KeyValue{
-			Key:   "http.duration",
-			Value: attribute.StringValue(cost.String()),
-		},
+		attribute.Int("http.status_code", respwrapper.status),
+		attribute.Float64("http.duration", cost.Seconds()),
 	)
 
 	return

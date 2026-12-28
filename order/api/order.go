@@ -22,7 +22,9 @@ func (o *order) Add(w http.ResponseWriter, r *http.Request) {
 	// 直接在这里拿 Tracer 并 Start
 	ctx, span := tapm.Otel.Tracer().Start(r.Context(), "orderStart")
 	span.AddEvent("开始建单")
-	defer span.End()
+	defer func() {
+		span.End()
+	}()
 	//w.WriteHeader(http.StatusInternalServerError)
 	//return
 

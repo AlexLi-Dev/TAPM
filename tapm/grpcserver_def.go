@@ -4,28 +4,38 @@ package tapm
 import (
 	"context"
 	"net"
+	"strconv"
+	"time"
 
-	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/trace"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/metadata"
+	"google.golang.org/grpc/status"
 )
 
-type grpcServer struct {
+const (
+	grpcServerTracerName = "github.com/TAPM/tapm/grpc_server_def"
+)
+
+type grpcServerdef struct {
 	*grpc.Server
 	addr string
 }
 
-func NewGrpcServer(addr string) *grpcServer {
+func NewGrpcServerdef(addr string) *grpcServerdef {
 	gsvc := grpc.NewServer(
-		grpc.StatsHandler(otelgrpc.NewServerHandler()),
-		grpc.UnaryInterceptor(UnaryServerInterceptor()),
+		grpc.UnaryInterceptor(UnaryServerInterceptordef()),
 	)
-	gserver := &grpcServer{gsvc, addr}
+	gserver := &grpcServerdef{gsvc, addr}
 	globalStart = append(globalStart, gserver)
 	globalCloser = append(globalCloser, gserver)
 	return gserver
 }
 
-func (s *grpcServer) Start() {
+func (s *grpcServerdef) Start() {
 	l, err := net.Listen("tcp", s.addr)
 	if err != nil {
 		panic(err)
@@ -37,13 +47,37 @@ func (s *grpcServer) Start() {
 	}()
 }
 
-func (s *grpcServer) Close() {
+func (s *grpcServerdef) Close() {
 	s.Server.GracefulStop()
 }
 
-func UnaryServerInterceptor() grpc.UnaryServerInterceptor {
+func UnaryServerInterceptordef() grpc.UnaryServerInterceptor {
+	grpcserverTracer := otel.Tracer(grpcServerTracerName)
 	return func(ctx context.Context, req interface{}, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (interface{}, error) {
-		// todo 添加拦截器逻辑
-		return handler(ctx, req)
+		md, ok := metadata.FromIncomingContext(ctx)
+		if !ok {
+			md = metadata.MD{}
+		}
+		ctx = otel.GetTextMapPropagator().Extract(ctx, &metadataSupplier{metadata: &md})
+		ctx, span := grpcserverTracer.Start(ctx, info.FullMethod, trace.WithSpanKind(trace.SpanKindServer))
+		start := time.Now()
+		statusCode := codes.OK
+		defer func() {
+			span.SetAttributes(attribute.Float64("grpc.duration", time.Since(start).Seconds()))
+			span.End()
+			ServerhandleSecondsHistogram.WithLabelValues(TypeGrpc, info.FullMethod, strconv.Itoa(int(statusCode))).Observe(time.Since(start).Seconds())
+		}()
+		ServerHandleCounter.WithLabelValues(TypeGrpc, info.FullMethod).Inc()
+		resp, err := handler(ctx, req)
+		if err != nil {
+			s, _ := status.FromError(err)
+			statusCode = s.Code()
+			span.RecordError(err, trace.WithTimestamp(time.Now()), trace.WithStackTrace(true))
+			span.SetAttributes(attribute.Bool("error", true))
+			span.SetAttributes(attribute.String("grpc.status_code", s.Code().String()))
+		} else {
+			span.SetAttributes(attribute.String("grpc.status_code", "OK"))
+		}
+		return resp, err
 	}
 }

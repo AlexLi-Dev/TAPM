@@ -15,18 +15,18 @@ func main() {
 	// 初始化db，websever，grpcclient
 	tapm.Infra.Init(
 		tapm.InfraDbOption("webook:123456@tcp(127.0.0.1:13306)/webook"),
-		tapm.InfraEnableApm("http://127.0.0.1:9411/api/v2/spans"),
+		tapm.InfraEnableApm("127.0.0.1:54317"),
 	)
 
 	// 初始化skuclient
-	connsku := tapm.NewGrpcClient(":8082")
+	connsku := tapm.NewGrpcClientdef("127.0.0.1:8082", "sku-service")
 	grpcclient.Skuclient = skupb.NewSkuServiceClient(connsku)
-	connuser := tapm.NewGrpcClient(":8083")
+	connuser := tapm.NewGrpcClientdef("127.0.0.1:8083", "user-service")
 	grpcclient.Userclient = userpb.NewUserServiceClient(connuser)
 
 	// todo grpcclient init
 	//httpserver := tapm.NewHttpServer(":8081")
-	httpserver := tapm.NewHttpServerdef(":8081")
+	httpserver := tapm.NewHttpServerdef("127.0.0.1:8081")
 	httpserver.HandleFunc("/healthy", func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte("order service"))
 	})

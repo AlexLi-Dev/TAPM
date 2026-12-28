@@ -24,7 +24,7 @@ func (u *UserDao) Get(ctx context.Context, uid int64) map[string]any {
 		}
 		return user
 	}
-	userinfo := tapm.DButil.QueryFirst(tapm.Infra.Db.QueryContext(ctx, "select * from t_user where uid=?", uid))
+	userinfo := tapm.DButil.QueryFirst(tapm.Infra.Db.QueryContext(ctx, "select * from t_user where id=?", uid))
 	if len(userinfo) == 0 {
 		return nil
 	}

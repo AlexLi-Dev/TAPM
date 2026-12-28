@@ -3,6 +3,7 @@ package tapm_redis
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/redis/go-redis/v9"
@@ -30,8 +31,7 @@ func (r *RedisHook) ProcessHook(next redis.ProcessHook) redis.ProcessHook {
 			attribute.Bool("tapm_redis", true))
 		defer span.End()
 		err := next(ctx, cmd)
-		//if err != nil && err != redis.Nil {
-		if err != nil {
+		if err != nil && err != redis.Nil {
 			span.SetAttributes((attribute.Bool("error", true)))
 			span.RecordError(err, trace.WithStackTrace(true))
 		}
@@ -50,7 +50,7 @@ func (r *RedisHook) ProcessPipelineHook(next redis.ProcessPipelineHook) redis.Pr
 		)
 		defer span.End()
 		err := next(ctx, cmds)
-		if err != nil && err != redis.Nil {
+		if err != nil && !errors.Is(err, redis.Nil) {
 			span.SetAttributes((attribute.Bool("error", true)))
 			span.RecordError(err, trace.WithStackTrace(true))
 		}

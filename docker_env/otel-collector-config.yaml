@@ -122,16 +122,27 @@ processors:
         boolean_attribute: { key: tapm_sql_slow, value: true }
       - name: tapm_longTx
         type: boolean_attribute
-        boolean_attribute: { key: LongTX, value: true }
+        boolean_attribute: { key: tapm_LongTX, value: true }
       - name: tapm_redis
         type: boolean_attribute
-        boolean_attribute: { key: redis, value: true }
-      - name: tamp-http-slow,
-        type: numeric_attribute,
-        numeric_attribute: { key: http.duration, min_value: 1, max_value: 1000000000000} # todo 当前只是为了测试，后期需要更改
-      - name: tamp_http_500,
-        type: string_attribute,
-        string_attribute: { key: http.status_code, values: [ 500 ] }
+        boolean_attribute: { key: tapm_redis, value: true }
+      - name: tapm_http_slow
+        type: numeric_attribute
+        numeric_attribute:
+          key: http.duration
+          min_value: 1
+          max_value: 1000000000000
+      - name: tapm_http_500
+        type: string_attribute
+        string_attribute:
+          key: http.status_code
+          values: ["500"]
+      - name: tapm_grpc_slow
+        type: numeric_attribute
+        numeric_attribute:
+          key: grpc.duration
+          min_value: 1
+          max_value: 1000000000000
   batch:
 
 exporters:

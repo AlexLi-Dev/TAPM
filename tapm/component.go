@@ -2,8 +2,10 @@
 package tapm
 
 import (
+	"fmt"
 	"os"
 	"os/signal"
+	"sync"
 	"syscall"
 )
 
@@ -22,16 +24,16 @@ var (
 
 type endpoint struct {
 	stop chan int
+	once sync.Once
 }
 
-var Endpoint = &endpoint{make(chan int)}
+var Endpoint = &endpoint{stop: make(chan int)}
 
 func (e *endpoint) Start() {
 	for _, ep := range globalStart {
 		ep.Start()
 	}
 	go func() {
-		// todo 监听服务的结束
 		quit := make(chan os.Signal, 1)
 		signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM, syscall.SIGQUIT)
 		<-quit
@@ -41,14 +43,16 @@ func (e *endpoint) Start() {
 }
 
 func (e *endpoint) Shutdown() {
-	for _, ep := range globalCloser {
-		ep.Close()
-	}
-	e.stop <- 1
+	e.once.Do(func() {
+		fmt.Println("shutting down, closers:", len(globalCloser))
+		// 逆序关闭：先关 HTTP/gRPC，再关 OTel，最后关 Infra
+		for i := len(globalCloser) - 1; i >= 0; i-- {
+			globalCloser[i].Close()
+		}
+		close(e.stop)
+	})
 }
 
 func (e *endpoint) Close() {
-	for _, ep := range globalCloser {
-		ep.Close()
-	}
+	e.Shutdown()
 }

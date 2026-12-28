@@ -49,7 +49,7 @@ func (d *DriverTx) finish(err error) error {
 
 	span.SetAttributes(attribute.Int64("tx.cost_ms", cost))
 	if cost >= 3000 {
-		span.SetAttributes(attribute.Bool("LongTX", true))
+		span.SetAttributes(attribute.Bool("tapm_LongTX", true))
 	}
 
 	if err != nil {

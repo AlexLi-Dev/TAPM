@@ -10,10 +10,10 @@ import (
 func main() {
 	// 初始化db，websever，grpcclient
 	tapm.Infra.Init(tapm.InfraDbOption("webook:123456@tcp(127.0.0.1:13306)/webook"),
-		tapm.InfraEnableApm("http://127.0.0.1:9411/api/v2/spans"))
+		tapm.InfraEnableApm("127.0.0.1:54317"))
 
 	// todo grpcclient init
-	grpcserver := tapm.NewGrpcServer(":8082")
+	grpcserver := tapm.NewGrpcServerdef("127.0.0.1:8082")
 	sku.RegisterSkuServiceServer(grpcserver, grpc.NewSkuServer())
 
 	tapm.Endpoint.Start()

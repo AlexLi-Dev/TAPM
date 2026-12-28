@@ -2,7 +2,10 @@
 package tapm
 
 import (
+	"regexp"
+
 	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/collectors"
 	io_prometheus_client "github.com/prometheus/client_model/go"
 	"google.golang.org/protobuf/proto"
 )
@@ -99,4 +102,13 @@ var (
 func init() {
 	MetricsRegistry.MustRegister(ServerHandleCounter, ServerhandleSecondsHistogram,
 		ClienthandleSecondsHistogram, ClientHandleCounter, LibraryCounter)
+
+	MetricsRegistry.MustRegister(
+		collectors.NewGoCollector(
+			collectors.WithGoCollectorRuntimeMetrics(
+				collectors.GoRuntimeMetricsRule{
+					Matcher: regexp.MustCompile("/.*")}),
+		),
+		collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}),
+	)
 }

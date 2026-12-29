@@ -62,11 +62,15 @@ func UnaryServerInterceptordef() grpc.UnaryServerInterceptor {
 		ctx, span := grpcserverTracer.Start(ctx, info.FullMethod, trace.WithSpanKind(trace.SpanKindServer))
 		start := time.Now()
 		statusCode := codes.OK
+		inputpeerapp := md.Get(peerApp)[0]
+		inputpeerhost := md.Get(peerHost)[0]
 		defer func() {
 			span.SetAttributes(attribute.Float64("grpc.duration", time.Since(start).Seconds()))
 			span.End()
+			ServerhandleSecondsHistogramPeer.WithLabelValues(TypeGrpc, info.FullMethod, strconv.Itoa(int(statusCode)), inputpeerapp, inputpeerhost).Observe(time.Since(start).Seconds())
 			ServerhandleSecondsHistogram.WithLabelValues(TypeGrpc, info.FullMethod, strconv.Itoa(int(statusCode))).Observe(time.Since(start).Seconds())
 		}()
+		ServerHandleCounterPeer.WithLabelValues(TypeGrpc, info.FullMethod, inputpeerapp, inputpeerhost).Inc()
 		ServerHandleCounter.WithLabelValues(TypeGrpc, info.FullMethod).Inc()
 		resp, err := handler(ctx, req)
 		if err != nil {

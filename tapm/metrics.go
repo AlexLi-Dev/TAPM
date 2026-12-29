@@ -99,9 +99,24 @@ var (
 	})
 )
 
+// 关于端与端之间的流量
+var (
+	ServerHandleCounterPeer = prometheus.NewCounterVec(prometheus.CounterOpts{
+		Namespace: "tapm",
+		Subsystem: "grpc",
+		Name:      "server_handle_total_peer",
+	}, []string{"type", "method", "peer", "peer_host"})
+
+	ServerhandleSecondsHistogramPeer = prometheus.NewHistogramVec(prometheus.HistogramOpts{
+		Namespace: "tapm",
+		Subsystem: "grpc",
+		Name:      "server_handle_seconds_peer",
+	}, []string{"type", "method", "status", "peer", "peer_host"})
+)
+
 func init() {
 	MetricsRegistry.MustRegister(ServerHandleCounter, ServerhandleSecondsHistogram,
-		ClienthandleSecondsHistogram, ClientHandleCounter, LibraryCounter)
+		ClienthandleSecondsHistogram, ClientHandleCounter, LibraryCounter, ServerHandleCounterPeer, ServerhandleSecondsHistogramPeer)
 
 	MetricsRegistry.MustRegister(
 		collectors.NewGoCollector(

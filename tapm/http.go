@@ -137,6 +137,7 @@ func (t *tracerHandler) ServeHTTP(writer http.ResponseWriter, request *http.Requ
 	defer span.End()
 	request = request.Clone(ctx)
 	start := time.Now()
+	ServerHandleCounterPeer.WithLabelValues(TypeHttp, request.Method+"."+request.URL.Path, "", "").Inc()
 	ServerHandleCounter.WithLabelValues(TypeHttp, request.Method+"."+request.URL.Path).Inc()
 	respwrapper := &respWriteWrapper{ResponseWriter: writer}
 	t.handler.ServeHTTP(respwrapper, request)
@@ -145,6 +146,7 @@ func (t *tracerHandler) ServeHTTP(writer http.ResponseWriter, request *http.Requ
 	}
 	cost := time.Since(start)
 	ServerhandleSecondsHistogram.WithLabelValues(TypeHttp, request.Method+"."+request.URL.Path, strconv.Itoa(respwrapper.status)).Observe(float64(cost / time.Second))
+	ServerhandleSecondsHistogramPeer.WithLabelValues(TypeHttp, request.Method+"."+request.URL.Path, strconv.Itoa(respwrapper.status), " ", " ").Observe(float64(cost / time.Second))
 	span.SetAttributes(
 		attribute.Int("http.status_code", respwrapper.status),
 		attribute.Float64("http.duration", cost.Seconds()),

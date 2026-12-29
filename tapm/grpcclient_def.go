@@ -18,6 +18,11 @@ const (
 	grpcClietTracerName = "github.com/TAPM/tapm/grpc_client_def"
 )
 
+const (
+	peerApp  = "peerApp"
+	peerHost = "peerHost"
+)
+
 type GrpcClientdef struct {
 	*grpc.ClientConn
 }
@@ -47,6 +52,8 @@ func UnaryInterceptordef(server string) grpc.UnaryClientInterceptor {
 		if !ok {
 			md = metadata.MD{}
 		}
+		md.Set(peerApp, AppName())
+		md.Set(peerHost, HostName())
 		otel.GetTextMapPropagator().Inject(ctx, &metadataSupplier{&md})
 		ctx = metadata.NewOutgoingContext(ctx, md)
 
